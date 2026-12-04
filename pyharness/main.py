@@ -45,8 +45,18 @@ def main():
     parser.add_argument("--list-runs", action="store_true")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--no-thinking", action="store_true")
-    parser.add_argument("--compact-limit", type=int, default=24000)
+    parser.add_argument("--compact-limit", type=int, help="override the TOML compact threshold")
+    parser.add_argument("--config", type=Path, help="path to TOML configuration")
     args = parser.parse_args()
+    try:
+        config_path = args.config or Path(__file__).resolve().parent.parent / "pyharness.toml"
+        config = Config.load(config_path, required=args.config is not None)
+        if args.compact_limit is not None:
+            if args.compact_limit <= 0: parser.error("--compact-limit must be positive")
+            config.compact_threshold = args.compact_limit
+        if args.no_thinking: config.thinking_enabled = False
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     workspace = args.workspace.resolve()
     directory = workspace / ".pyharness" / "runs"
     if args.list_runs:
@@ -59,14 +69,13 @@ def main():
     if path.exists(): state = AgentState.load(path)
     else:
         if args.once and not args.goal: parser.error("A goal is required with --once for a new run")
-        state = AgentState(run_id, args.goal or "", messages=[{"role": "system", "content": "You are a helpful agent. Use tools when appropriate."}])
+        state = AgentState(run_id, args.goal or "", max_steps=config.max_steps, messages=[{"role": "system", "content": "You are a helpful agent. Use tools when appropriate."}])
         if args.goal:
             state.messages.append({"role": "user", "content": args.goal})
         else:
             state.status = "completed"
         if args.goal: state.save(directory)
-    config = Config(thinking_enabled=not args.no_thinking)
-    graph = build_graph(DeepSeekProvider(config), workspace, directory, args.compact_limit)
+    graph = build_graph(DeepSeekProvider(config), workspace, directory, config.compact_threshold, config.output_limit, config.max_validation_failures)
     try:
         show("Run ID: " + run_id, "dim")
         while True:

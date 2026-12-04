@@ -1,0 +1,13 @@
+# API Key 请使用环境变量 DEEPSEEK_API_KEY。
+[llm]
+model = "deepseek-flash"
+base_url = "https://api.deepseek.com"
+thinking_enabled = true
+reasoning_effort = "high"
+
+[runtime]
+# 消息 JSON 字符数超过此值时，工具执行后清理旧工具输出。
+compact_threshold = 24000
+output_limit = 6000
+max_steps = 100
+max_validation_failures = 3

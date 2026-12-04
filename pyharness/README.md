@@ -27,3 +27,9 @@ stateDiagram-v2
 也可以在命令后直接提供第一条消息；若只需执行一次并退出，追加 `--once`。启动时显示的 Run ID 可通过 `--run-id` 恢复，包括已完成的对话。
 
 终端使用 Rich 渲染 Markdown。敏感工具调用会展示完整参数，支持 `yes`/`y`、`no`/`n` 和 `quit`/`q`；确认仅适用于当前批次。`run_python` 使用启动 pyharness 的 Python 解释器在工作区执行代码，超时为 10 秒；这不是隔离沙箱。
+
+## TOML 配置
+
+默认读取项目根目录的 `pyharness.toml`；也可通过 `--config 路径` 指定其他文件。`[runtime]` 中的 `compact_threshold`、`output_limit`、`max_steps`、`max_validation_failures` 分别控制压缩阈值、单次工具输出字符上限、每轮步数上限和连续校验失败上限。`[llm]` 配置模型、接口地址和思考模式。`max_steps` 在创建会话时保存，恢复旧会话时沿用其原值。
+
+配置优先级：命令行选项 > 环境变量 > TOML > 内置默认值。环境变量仅覆盖 `DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL` 和 `DEEPSEEK_BASE_URL`；`--compact-limit` 覆盖压缩阈值，`--no-thinking` 关闭思考。API Key 使用环境变量提供，不写入配置文件。

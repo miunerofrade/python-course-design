@@ -3,7 +3,7 @@ from .graph import StateGraph
 from ..tools.registry import TOOLS, schemas, validate
 from ..tools import builtin  # register built-ins
 
-def build_graph(provider, workspace, directory, compact_threshold=24000, output_limit=6000):
+def build_graph(provider, workspace, directory, compact_threshold=24000, output_limit=6000, max_validation_failures=3):
     def result(state, call, content):
         state.messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
 
@@ -30,7 +30,7 @@ def build_graph(provider, workspace, directory, compact_threshold=24000, output_
                 result(state, call, json.dumps({"error": errors.get(call["id"], "Skipped because another call failed validation")}, ensure_ascii=False))
             state.pending_tool_calls = []
             state.validation_failures += 1
-            if state.validation_failures >= 3:
+            if state.validation_failures >= max_validation_failures:
                 state.status, state.error = "failed", "Too many consecutive validation failures"
         elif any(TOOLS[c["function"]["name"]][1] == "sensitive" and c["id"] not in state.approved_call_ids for c in state.pending_tool_calls):
             state.status = "waiting_approval"
