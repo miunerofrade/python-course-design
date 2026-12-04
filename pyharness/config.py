@@ -19,10 +19,12 @@ class Config:
 
     @classmethod
     def load(cls, path: Path, *, required: bool = False):
+        """按内置默认值、TOML、环境变量的顺序加载并校验配置。"""
         config = cls()
         if path.exists():
             with path.open("rb") as f:
                 sections = tomllib.load(f)
+            # 显式列出可用字段，避免拼错配置项后被悄悄忽略。
             allowed = {
                 "llm": {"model", "base_url", "thinking_enabled", "reasoning_effort"},
                 "runtime": {"context_window", "once_output_max_tokens", "compact_threshold", "max_steps", "max_validation_failures"},
@@ -46,6 +48,7 @@ class Config:
                     setattr(config, key, value)
         elif required:
             raise ValueError(f"Configuration file not found: {path}")
+        # 密钥只从环境变量读取；模型和地址也允许用环境变量覆盖文件。
         for key, env in (("api_key", "DEEPSEEK_API_KEY"), ("model", "DEEPSEEK_MODEL"), ("base_url", "DEEPSEEK_BASE_URL")):
             if os.environ.get(env):
                 setattr(config, key, os.environ[env])

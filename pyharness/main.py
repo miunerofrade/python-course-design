@@ -7,6 +7,7 @@ from .llm.deepseek import DeepSeekProvider
 from .ui.console import show, show_markdown, show_approval, approval_choice
 
 def list_sessions(directory):
+    """读取当前工作区的会话，按最近修改时间排列；跳过损坏的文件。"""
     sessions = []
     for path in directory.glob("*.json"):
         try:
@@ -20,6 +21,7 @@ def list_sessions(directory):
 
 
 def select_session(directory):
+    """让用户选择已有会话；取消或没有可选会话时返回 None。"""
     sessions = [state for state in list_sessions(directory) if state.goal]
     if not sessions:
         show("没有可恢复的会话。", "yellow")
@@ -48,6 +50,7 @@ def main():
     parser.add_argument("--compact-limit", type=int, help="override the TOML compact threshold")
     parser.add_argument("--config", type=Path, help="path to TOML configuration")
     args = parser.parse_args()
+    # 配置覆盖顺序：默认值 -> TOML -> 环境变量 -> 明确提供的 CLI 选项。
     try:
         config_path = args.config or Path(__file__).resolve().parent.parent / "pyharness.toml"
         config = Config.load(config_path, required=args.config is not None)
@@ -67,6 +70,7 @@ def main():
     run_id = args.run_id or uuid.uuid4().hex
     if not re.fullmatch(r"[A-Za-z0-9_-]+", run_id): parser.error("Invalid run ID")
     path = directory / f"{run_id}.json"
+    # 显式指定已有 run ID 时直接加载；否则创建新的独立状态。
     if path.exists(): state = AgentState.load(path)
     else:
         if args.once and not args.goal: parser.error("A goal is required with --once for a new run")
@@ -86,6 +90,7 @@ def main():
                     prompt = input("\n你> ").strip()
                 except EOFError:
                     return
+                # /resume 只切换当前 state，图本身无会话数据，可以复用。
                 if prompt.lower() == "/resume":
                     selected = select_session(directory)
                     if selected is not None:
@@ -104,9 +109,12 @@ def main():
                 else:
                     if not prompt: continue
                     if not state.goal: state.goal = prompt
+                    # 新一轮从 llm_node 开始；已有 messages 继续保留上下文。
                     state.messages.append({"role": "user", "content": prompt})
                     state.status, state.next_node, state.step, state.error = "running", "llm_node", 0, ""
                     state.save(directory)
+            # 挂起状态由 CLI 处理。批准后仍从 validate_node 继续，
+            # 让校验节点检查授权，再路由到工具节点。
             if state.status == "waiting_approval":
                 show_approval(state.pending_tool_calls, workspace)
                 choice = approval_choice(input("确认执行？[y/n/q] "))
@@ -118,6 +126,8 @@ def main():
                     state.approved_call_ids.extend(c["id"] for c in state.pending_tool_calls)
                     state.status = "running"
                 else:
+                    # 拒绝整批调用时，也要为每个调用补齐 tool 结果，
+                    # 才能将原因作为完整的一轮工具结果交还模型。
                     for c in state.pending_tool_calls:
                         state.messages.append({"role": "tool", "tool_call_id": c["id"], "content": "User denied approval; call not executed."})
                     state.pending_tool_calls = []
