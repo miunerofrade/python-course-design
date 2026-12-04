@@ -44,7 +44,7 @@ New-Item -ItemType Directory -Force .\test-workspace
 
 ## 配置
 
-项目根目录的 [`pyharness.toml`](../pyharness.toml) 控制模型和运行时行为。常用字段如下：
+项目根目录的 [`pyharness.toml`](pyharness.toml) 控制模型和运行时行为。常用字段如下：
 
 | 配置 | 用途 |
 | --- | --- |
@@ -80,11 +80,3 @@ stateDiagram-v2
 ```
 
 内置工具包括 `list_files`、`read_file`、`write_file` 和 `run_python`。恢复会话时，图从已保存的下一节点继续执行。
-
-## 运行测试
-
-离线测试使用模拟模型，无需 API Key：
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s pyharness/tests -v
-```
