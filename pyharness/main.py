@@ -6,6 +6,37 @@ from .core.nodes import build_graph
 from .llm.deepseek import DeepSeekProvider
 from .ui.console import show, show_markdown, show_approval, approval_choice
 
+def list_sessions(directory):
+    sessions = []
+    for path in directory.glob("*.json"):
+        try:
+            state = AgentState.load(path)
+            if state.run_id != path.stem:
+                continue
+            sessions.append((path.stat().st_mtime_ns, state))
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+    return [state for _, state in sorted(sessions, key=lambda item: item[0], reverse=True)]
+
+
+def select_session(directory):
+    sessions = [state for state in list_sessions(directory) if state.goal]
+    if not sessions:
+        show("没有可恢复的会话。", "yellow")
+        return None
+    show("\n选择要恢复的会话：", "yellow")
+    for index, state in enumerate(sessions, 1):
+        title = " ".join(state.goal.split())
+        show(f"{index}. {title}  [{state.run_id}] ({state.status})")
+    while True:
+        choice = input("编号（回车或 q 取消）> ").strip().lower()
+        if choice in ("", "q", "quit"):
+            return None
+        if choice.isdecimal() and 1 <= int(choice) <= len(sessions):
+            return sessions[int(choice) - 1]
+        show("请输入列表中的编号，或输入 q 取消。", "yellow")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Lightweight agent runtime")
     parser.add_argument("goal", nargs="?")
@@ -19,7 +50,8 @@ def main():
     workspace = args.workspace.resolve()
     directory = workspace / ".pyharness" / "runs"
     if args.list_runs:
-        for path in sorted(directory.glob("*.json")): show(path.stem)
+        for session in list_sessions(directory):
+            show(f"{session.run_id}  {session.goal or '（空会话）'}  ({session.status})")
         return
     run_id = args.run_id or uuid.uuid4().hex
     if not re.fullmatch(r"[A-Za-z0-9_-]+", run_id): parser.error("Invalid run ID")
@@ -32,7 +64,7 @@ def main():
             state.messages.append({"role": "user", "content": args.goal})
         else:
             state.status = "completed"
-        state.save(directory)
+        if args.goal: state.save(directory)
     config = Config(thinking_enabled=not args.no_thinking)
     graph = build_graph(DeepSeekProvider(config), workspace, directory, args.compact_limit)
     try:
@@ -44,13 +76,27 @@ def main():
                     prompt = input("\n你> ").strip()
                 except EOFError:
                     return
-                if prompt.lower() in ("/exit", "/quit"):
+                if prompt.lower() == "/resume":
+                    selected = select_session(directory)
+                    if selected is not None:
+                        if selected.status == "failed":
+                            show("该会话已失败，无法继续：" + selected.error, "red")
+                            continue
+                        state = selected
+                        run_id = state.run_id
+                        show(f"已恢复：{state.goal} [{run_id}]", "green")
+                        if state.status == "completed":
+                            continue
+                    else:
+                        continue
+                elif prompt.lower() in ("/exit", "/quit"):
                     return
-                if not prompt: continue
-                if not state.goal: state.goal = prompt
-                state.messages.append({"role": "user", "content": prompt})
-                state.status, state.next_node, state.step, state.error = "running", "llm_node", 0, ""
-                state.save(directory)
+                else:
+                    if not prompt: continue
+                    if not state.goal: state.goal = prompt
+                    state.messages.append({"role": "user", "content": prompt})
+                    state.status, state.next_node, state.step, state.error = "running", "llm_node", 0, ""
+                    state.save(directory)
             if state.status == "waiting_approval":
                 show_approval(state.pending_tool_calls, workspace)
                 choice = approval_choice(input("确认执行？[y/n/q] "))

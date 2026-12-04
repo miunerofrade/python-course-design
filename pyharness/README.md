@@ -18,7 +18,7 @@ stateDiagram-v2
 
 ## 交互式命令行
 
-启动后可以连续对话，输入 `/exit` 或 `/quit` 退出；每次回答后的上下文会保存在同一个 run 中。
+默认启动新会话，首条提示词作为会话标题。输入 `/resume` 列出当前工作区的会话，并选择编号恢复；输入 `/exit` 或 `/quit` 退出。每个会话以 run ID 为文件名保存在工作区的 `.pyharness/runs/` 下。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pyharness.main --workspace .\test-workspace
