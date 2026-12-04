@@ -6,8 +6,10 @@ thinking_enabled = true
 reasoning_effort = "high"
 
 [runtime]
-# 消息 JSON 字符数超过此值时，工具执行后清理旧工具输出。
-compact_threshold = 24000
-output_limit = 6000
+# 上下文窗口（token）和触发压缩的占比。
+context_window = 128000
+compact_threshold = 0.8
+# 工具输出的token 估算上限（UTF-8 字节数）。
+once_output_max_tokens = 6000
 max_steps = 100
 max_validation_failures = 3

@@ -15,6 +15,8 @@ class AgentState:
     approved_call_ids: list = field(default_factory=list)
     error: str = ""
     validation_failures: int = 0
+    last_usage: dict | None = None
+    usage_message_count: int = 0
 
     def save(self, directory: Path):
         directory.mkdir(parents=True, exist_ok=True)

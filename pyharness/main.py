@@ -53,7 +53,8 @@ def main():
         config = Config.load(config_path, required=args.config is not None)
         if args.compact_limit is not None:
             if args.compact_limit <= 0: parser.error("--compact-limit must be positive")
-            config.compact_threshold = args.compact_limit
+            config.compact_threshold = args.compact_limit / config.context_window
+            if config.compact_threshold > 1: parser.error("--compact-limit cannot exceed context_window")
         if args.no_thinking: config.thinking_enabled = False
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
@@ -75,7 +76,7 @@ def main():
         else:
             state.status = "completed"
         if args.goal: state.save(directory)
-    graph = build_graph(DeepSeekProvider(config), workspace, directory, config.compact_threshold, config.output_limit, config.max_validation_failures)
+    graph = build_graph(DeepSeekProvider(config), workspace, directory, config.context_window, config.once_output_max_tokens, config.compact_threshold, config.max_validation_failures)
     try:
         show("Run ID: " + run_id, "dim")
         while True:

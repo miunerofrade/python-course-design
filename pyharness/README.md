@@ -30,6 +30,8 @@ stateDiagram-v2
 
 ## TOML 配置
 
-默认读取项目根目录的 `pyharness.toml`；也可通过 `--config 路径` 指定其他文件。`[runtime]` 中的 `compact_threshold`、`output_limit`、`max_steps`、`max_validation_failures` 分别控制压缩阈值、单次工具输出字符上限、每轮步数上限和连续校验失败上限。`[llm]` 配置模型、接口地址和思考模式。`max_steps` 在创建会话时保存，恢复旧会话时沿用其原值。
+默认读取项目根目录的 `pyharness.toml`；也可通过 `--config 路径` 指定其他文件。`[runtime]` 中的 `context_window` 是模型上下文窗口的 token 数，`compact_threshold` 是触发压缩的比例（0 到 1），`once_output_max_tokens` 是单次工具输出的估算上限，`max_steps` 和 `max_validation_failures` 分别是每轮步数与连续校验失败上限。`[llm]` 配置模型、接口地址和思考模式。`max_steps` 在创建会话时保存，恢复旧会话时沿用其原值。
 
-配置优先级：命令行选项 > 环境变量 > TOML > 内置默认值。环境变量仅覆盖 `DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL` 和 `DEEPSEEK_BASE_URL`；`--compact-limit` 覆盖压缩阈值，`--no-thinking` 关闭思考。API Key 使用环境变量提供，不写入配置文件。
+配置优先级：命令行选项 > 环境变量 > TOML > 内置默认值。环境变量仅覆盖 `DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL` 和 `DEEPSEEK_BASE_URL`；`--compact-limit` 以 token 数覆盖压缩触发点，`--no-thinking` 关闭思考。API Key 使用环境变量提供，不写入配置文件。
+
+接口返回的 `prompt_tokens` 和 `completion_tokens` 会保存在会话状态中。压缩判断使用最近一次接口返回的用量，加上其后新增消息的字节估算；压缩后或接口未返回用量时，使用全部消息的估算值。工具输出在发送前没有服务端用量，当前用 UTF-8 字节数作为近似，并非精确 token 数；截断提示也不计入该上限。压缩仍只在工具执行后检查，仅清理较早工具输出。

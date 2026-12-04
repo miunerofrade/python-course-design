@@ -11,6 +11,9 @@ class DeepSeekProvider:
                     extra_body={"thinking": {"type": "enabled" if self.config.thinking_enabled else "disabled"}})
         if self.config.thinking_enabled:
             args["reasoning_effort"] = self.config.reasoning_effort
-        msg = self.client.chat.completions.create(**args).choices[0].message
+        response = self.client.chat.completions.create(**args)
+        msg = response.choices[0].message
+        usage = getattr(response, "usage", None)
         calls = [c.model_dump(exclude_none=True) for c in (msg.tool_calls or [])]
-        return ModelTurn(msg.content, calls, getattr(msg, "reasoning_content", None))
+        return ModelTurn(msg.content, calls, getattr(msg, "reasoning_content", None),
+                         getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None))

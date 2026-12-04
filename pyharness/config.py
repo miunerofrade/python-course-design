@@ -11,8 +11,9 @@ class Config:
     base_url: str = "https://api.deepseek.com"
     thinking_enabled: bool = True
     reasoning_effort: str = "high"
-    compact_threshold: int = 24000
-    output_limit: int = 6000
+    context_window: int = 128000
+    once_output_max_tokens: int = 6000
+    compact_threshold: float = 0.8
     max_steps: int = 100
     max_validation_failures: int = 3
 
@@ -24,7 +25,7 @@ class Config:
                 sections = tomllib.load(f)
             allowed = {
                 "llm": {"model", "base_url", "thinking_enabled", "reasoning_effort"},
-                "runtime": {"compact_threshold", "output_limit", "max_steps", "max_validation_failures"},
+                "runtime": {"context_window", "once_output_max_tokens", "compact_threshold", "max_steps", "max_validation_failures"},
             }
             for section, values in sections.items():
                 if section not in allowed or not isinstance(values, dict):
@@ -32,6 +33,11 @@ class Config:
                 for key, value in values.items():
                     if key not in allowed[section]:
                         raise ValueError(f"Unknown configuration option: {section}.{key}")
+                    if key == "compact_threshold":
+                        if type(value) not in (int, float) or not 0 < value <= 1:
+                            raise ValueError("runtime.compact_threshold must be between 0 and 1")
+                        setattr(config, key, float(value))
+                        continue
                     default = getattr(config, key)
                     if type(value) is not type(default) or (isinstance(value, int) and not isinstance(value, bool) and value <= 0):
                         raise ValueError(f"Invalid value for {section}.{key}")
