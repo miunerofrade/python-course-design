@@ -1,10 +1,10 @@
 import argparse, re, uuid
 from pathlib import Path
-from .config import Config
-from .core.state import AgentState
-from .core.nodes import build_graph
-from .llm.deepseek import DeepSeekProvider
-from .ui.console import show, show_markdown, show_approval, approval_choice
+from config import Config
+from core.state import AgentState
+from core.nodes import build_graph
+from llm.deepseek import DeepSeekProvider
+from ui.console import show, show_markdown, show_approval, approval_choice
 
 def list_sessions(directory):
     """读取当前工作区的会话，按最近修改时间排列；跳过损坏的文件。"""
@@ -52,7 +52,7 @@ def main():
     args = parser.parse_args()
     # 配置覆盖顺序：默认值 -> TOML -> 环境变量 -> 明确提供的 CLI 选项。
     try:
-        config_path = args.config or Path(__file__).resolve().parent.parent / "pyharness.toml"
+        config_path = args.config or Path(__file__).resolve().parent / "pyharness.toml"
         config = Config.load(config_path, required=args.config is not None)
         if args.compact_limit is not None:
             if args.compact_limit <= 0: parser.error("--compact-limit must be positive")

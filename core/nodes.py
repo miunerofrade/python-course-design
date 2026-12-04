@@ -1,7 +1,7 @@
 import json
 from .graph import StateGraph
-from ..tools.registry import TOOLS, schemas, validate
-from ..tools import builtin  # register built-ins
+from tools.registry import TOOLS, schemas, validate
+from tools import builtin  # register built-ins
 
 def build_graph(provider, workspace, directory, context_window=128000, once_output_max_tokens=6000, compact_threshold=0.8, max_validation_failures=3):
     """组装四个节点和它们的路由；闭包共享 provider、工作区和配置。"""

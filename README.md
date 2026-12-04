@@ -18,7 +18,7 @@ uv pip install --python .venv\Scripts\python.exe openai rich
 ```powershell
 $env:DEEPSEEK_API_KEY = "你的 API Key"
 New-Item -ItemType Directory -Force .\test-workspace
-.\.venv\Scripts\python.exe -m pyharness.main --workspace .\test-workspace
+.\.venv\Scripts\python.exe main.py --workspace .\test-workspace
 ```
 
 现在可以输入任务，例如“列出工作区里的文件”或“读取 README 并概括内容”。回答支持 Markdown 渲染；助手需要写文件或运行代码时，终端会展示具体操作并等待确认。
@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Force .\test-workspace
 也可以直接在命令中提供第一条消息。加上 `--once` 后，助手完成这次任务就会退出：
 
 ```powershell
-.\.venv\Scripts\python.exe -m pyharness.main "列出工作区里的文件" --workspace .\test-workspace --once
+.\.venv\Scripts\python.exe main.py "列出工作区里的文件" --workspace .\test-workspace --once
 ```
 
 ## 会话与审批
@@ -36,8 +36,8 @@ New-Item -ItemType Directory -Force .\test-workspace
 如果已经知道 run ID，也可以直接恢复，或者列出工作区里的会话：
 
 ```powershell
-.\.venv\Scripts\python.exe -m pyharness.main --workspace .\test-workspace --run-id <run_id>
-.\.venv\Scripts\python.exe -m pyharness.main --workspace .\test-workspace --list-runs
+.\.venv\Scripts\python.exe main.py --workspace .\test-workspace --run-id <run_id>
+.\.venv\Scripts\python.exe main.py --workspace .\test-workspace --list-runs
 ```
 
 审批提示接受 `yes` / `y`（执行）、`no` / `n`（拒绝）和 `quit` / `q`（保留现场并退出）。确认适用于当前显示的一批调用。Python 工具通过本机子进程运行代码；它不是隔离沙箱，请在批准前查看代码。
