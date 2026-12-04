@@ -1,0 +1,31 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from pyharness.llm.base import ModelTurn
+from pyharness.llm.mock import MockProvider
+from pyharness.main import main
+
+
+class CliTests(unittest.TestCase):
+    def test_interactive_conversation_and_resume(self):
+        with tempfile.TemporaryDirectory() as d:
+            provider = MockProvider([ModelTurn("first"), ModelTurn("second"), ModelTurn("third")])
+            args = ["pyharness", "--workspace", d, "--run-id", "chat"]
+            with patch.object(sys, "argv", args), patch("pyharness.main.DeepSeekProvider", return_value=provider), patch("builtins.input", side_effect=["hello", "follow up", "/exit"]):
+                main()
+            self.assertEqual(provider.requests[1][-1]["content"], "follow up")
+            with patch.object(sys, "argv", args), patch("pyharness.main.DeepSeekProvider", return_value=provider), patch("builtins.input", side_effect=["again", "/exit"]):
+                main()
+            self.assertEqual(provider.requests[2][-2]["content"], "second")
+            self.assertEqual(provider.requests[2][-1]["content"], "again")
+
+    def test_once_does_not_prompt(self):
+        with tempfile.TemporaryDirectory() as d:
+            provider = MockProvider([ModelTurn("done")])
+            with patch.object(sys, "argv", ["pyharness", "hello", "--workspace", d, "--once"]), patch("pyharness.main.DeepSeekProvider", return_value=provider), patch("builtins.input", side_effect=AssertionError("unexpected prompt")):
+                main()
+
+if __name__ == "__main__": unittest.main()

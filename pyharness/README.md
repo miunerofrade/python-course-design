@@ -15,3 +15,13 @@ stateDiagram-v2
 ```
 
 审批允许 Python 执行任意代码，它不是操作系统安全沙箱；仅对可信任务授权。每个节点完成后原子保存状态；节点执行期间中断时，该节点可能重新执行，因此外部副作用不保证恰好一次。运行离线测试：`python -m unittest discover -s pyharness/tests`。
+
+## 交互式命令行
+
+启动后可以连续对话，输入 `/exit` 或 `/quit` 退出；每次回答后的上下文会保存在同一个 run 中。
+
+```powershell
+.\.venv\Scripts\python.exe -m pyharness.main --workspace .\test-workspace
+```
+
+也可以在命令后直接提供第一条消息；若只需执行一次并退出，追加 `--once`。启动时显示的 Run ID 可通过 `--run-id` 恢复，包括已完成的对话。

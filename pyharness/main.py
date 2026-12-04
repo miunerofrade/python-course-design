@@ -10,6 +10,7 @@ def main():
     parser = argparse.ArgumentParser(description="Lightweight agent runtime")
     parser.add_argument("goal", nargs="?")
     parser.add_argument("--run-id")
+    parser.add_argument("--once", action="store_true", help="exit after one answer")
     parser.add_argument("--list-runs", action="store_true")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--no-thinking", action="store_true")
@@ -25,13 +26,31 @@ def main():
     path = directory / f"{run_id}.json"
     if path.exists(): state = AgentState.load(path)
     else:
-        if not args.goal: parser.error("A goal is required for a new run")
-        state = AgentState(run_id, args.goal, messages=[{"role": "system", "content": "You are a helpful agent. Use tools when appropriate."}, {"role": "user", "content": args.goal}])
+        if args.once and not args.goal: parser.error("A goal is required with --once for a new run")
+        state = AgentState(run_id, args.goal or "", messages=[{"role": "system", "content": "You are a helpful agent. Use tools when appropriate."}])
+        if args.goal:
+            state.messages.append({"role": "user", "content": args.goal})
+        else:
+            state.status = "completed"
         state.save(directory)
     config = Config(thinking_enabled=not args.no_thinking)
     graph = build_graph(DeepSeekProvider(config), workspace, directory, args.compact_limit)
     try:
+        show("Run ID: " + run_id, "dim")
         while True:
+            if state.status == "completed":
+                if args.once: return
+                try:
+                    prompt = input("\n你> ").strip()
+                except EOFError:
+                    return
+                if prompt.lower() in ("/exit", "/quit"):
+                    return
+                if not prompt: continue
+                if not state.goal: state.goal = prompt
+                state.messages.append({"role": "user", "content": prompt})
+                state.status, state.next_node, state.step, state.error = "running", "llm_node", 0, ""
+                state.save(directory)
             if state.status == "waiting_approval":
                 show(json.dumps(state.pending_tool_calls, ensure_ascii=False, indent=2), "yellow")
                 choice = input("Approve? [y/n/q] ").strip().lower()
@@ -47,8 +66,9 @@ def main():
                     state.next_node, state.status = "llm_node", "running"
                 state.save(directory)
             graph.run(state)
-            if state.status != "waiting_approval": break
-        show(state.messages[-1].get("content") or state.error, "green" if state.status == "completed" else "red")
+            if state.status == "waiting_approval": continue
+            show(state.messages[-1].get("content") or state.error, "green" if state.status == "completed" else "red")
+            if state.status != "completed" or args.once: break
     except KeyboardInterrupt:
         show("Interrupted; resume with --run-id " + run_id, "yellow")
     except Exception as exc:
