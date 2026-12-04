@@ -3,7 +3,7 @@
 model = "deepseek-flash"
 base_url = "https://api.deepseek.com"
 thinking_enabled = true
-reasoning_effort = "high"
+reasoning_effort = "low"
 
 [runtime]
 # 上下文窗口（token）和触发压缩的占比。

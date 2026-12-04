@@ -56,7 +56,7 @@ New-Item -ItemType Directory -Force .\test-workspace
 | `runtime.max_steps` | 一轮任务最多执行的图节点数 |
 | `runtime.max_validation_failures` | 连续工具参数校验失败的次数上限 |
 
-API Key 通过环境变量 `DEEPSEEK_API_KEY` 提供；`DEEPSEEK_MODEL` 和 `DEEPSEEK_BASE_URL` 可覆盖文件中的模型与接口地址。配置优先级为命令行选项、环境变量、TOML、内置默认值。`.env.example` 仅作参考，不会自动加载。
+API Key 通过环境变量 `DEEPSEEK_API_KEY` 提供；`DEEPSEEK_MODEL` 和 `DEEPSEEK_BASE_URL` 可覆盖文件中的模型与接口地址。配置优先级为命令行选项、环境变量、TOML、内置默认值。环境变量需要在启动前设置。
 
 临时调整时，可使用 `--config 路径` 指定其他 TOML，或使用 `--no-thinking` 关闭思考、`--compact-limit 数值` 按 token 数指定压缩触发点。`max_steps` 随会话保存，恢复时沿用会话中的值。
 

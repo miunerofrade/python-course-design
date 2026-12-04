@@ -27,7 +27,7 @@ class AgentState:
     usage_message_count: int = 0
 
     def save(self, directory: Path):
-        """先写同目录临时文件，再原子替换正式文件，避免留下半份 JSON。"""
+        """先写同目录临时文件，再原子替换正式文件"""
         directory.mkdir(parents=True, exist_ok=True)
         fd, name = tempfile.mkstemp(dir=directory, suffix=".tmp")
         try:

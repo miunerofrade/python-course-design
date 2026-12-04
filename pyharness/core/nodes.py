@@ -73,7 +73,7 @@ def build_graph(provider, workspace, directory, context_window=128000, once_outp
                 fn = call["function"]
                 output = str(TOOLS[fn["name"]][0](workspace, **json.loads(fn["arguments"])))
             except Exception as exc: output = json.dumps({"error": str(exc)}, ensure_ascii=False)
-            # 当前没有模型分词器：按 UTF-8 字节近似截断，不是精确 token 上限。
+            # 当前没有模型分词器：按 UTF-8 字节近似截断。
             raw = output.encode("utf-8")
             if len(raw) > once_output_max_tokens:
                 original_length = len(output)
