@@ -1,10 +1,10 @@
-import argparse, json, re, uuid
+import argparse, re, uuid
 from pathlib import Path
 from .config import Config
 from .core.state import AgentState
 from .core.nodes import build_graph
 from .llm.deepseek import DeepSeekProvider
-from .ui.console import show
+from .ui.console import show, show_markdown, show_approval, approval_choice
 
 def main():
     parser = argparse.ArgumentParser(description="Lightweight agent runtime")
@@ -52,10 +52,12 @@ def main():
                 state.status, state.next_node, state.step, state.error = "running", "llm_node", 0, ""
                 state.save(directory)
             if state.status == "waiting_approval":
-                show(json.dumps(state.pending_tool_calls, ensure_ascii=False, indent=2), "yellow")
-                choice = input("Approve? [y/n/q] ").strip().lower()
+                show_approval(state.pending_tool_calls, workspace)
+                choice = approval_choice(input("确认执行？[y/n/q] "))
                 if choice == "q": return
-                if choice not in ("y", "n"): continue
+                if choice not in ("y", "n"):
+                    show("请输入 yes、no 或 quit（也可输入 y、n 或 q）。", "yellow")
+                    continue
                 if choice == "y":
                     state.approved_call_ids.extend(c["id"] for c in state.pending_tool_calls)
                     state.status = "running"
@@ -67,7 +69,10 @@ def main():
                 state.save(directory)
             graph.run(state)
             if state.status == "waiting_approval": continue
-            show(state.messages[-1].get("content") or state.error, "green" if state.status == "completed" else "red")
+            if state.status == "completed":
+                show_markdown(state.messages[-1].get("content"))
+            else:
+                show(state.error, "red")
             if state.status != "completed" or args.once: break
     except KeyboardInterrupt:
         show("Interrupted; resume with --run-id " + run_id, "yellow")

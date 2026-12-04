@@ -25,3 +25,5 @@ stateDiagram-v2
 ```
 
 也可以在命令后直接提供第一条消息；若只需执行一次并退出，追加 `--once`。启动时显示的 Run ID 可通过 `--run-id` 恢复，包括已完成的对话。
+
+终端使用 Rich 渲染 Markdown。敏感工具调用会展示完整参数，支持 `yes`/`y`、`no`/`n` 和 `quit`/`q`；确认仅适用于当前批次。`run_python` 使用启动 pyharness 的 Python 解释器在工作区执行代码，超时为 10 秒；这不是隔离沙箱。

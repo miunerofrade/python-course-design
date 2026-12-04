@@ -7,6 +7,7 @@ from unittest.mock import patch
 from pyharness.llm.base import ModelTurn
 from pyharness.llm.mock import MockProvider
 from pyharness.main import main
+from pyharness.ui.console import approval_choice
 
 
 class CliTests(unittest.TestCase):
@@ -21,6 +22,18 @@ class CliTests(unittest.TestCase):
                 main()
             self.assertEqual(provider.requests[2][-2]["content"], "second")
             self.assertEqual(provider.requests[2][-1]["content"], "again")
+
+    def test_approval_aliases(self):
+        for value, expected in [("yes", "y"), (" YES ", "y"), ("No", "n"), ("quit", "q"), ("y", "y"), ("maybe", None)]:
+            self.assertEqual(approval_choice(value), expected)
+
+    def test_yes_approves_sensitive_call(self):
+        with tempfile.TemporaryDirectory() as d:
+            call = {"id": "one", "type": "function", "function": {"name": "write_file", "arguments": '{"path":"hello.txt","content":"hello"}'}}
+            provider = MockProvider([ModelTurn(None, [call]), ModelTurn("done")])
+            with patch.object(sys, "argv", ["pyharness", "write", "--workspace", d, "--once"]), patch("pyharness.main.DeepSeekProvider", return_value=provider), patch("builtins.input", side_effect=["yes"]):
+                main()
+            self.assertEqual((Path(d) / "hello.txt").read_text(encoding="utf-8"), "hello")
 
     def test_once_does_not_prompt(self):
         with tempfile.TemporaryDirectory() as d:
