@@ -38,7 +38,7 @@ def validate(name, args, workspace):
         typ = hints[key]
         if type(value) is not typ: raise ValueError(f"Invalid type for {key}: expected {typ.__name__}")
         # resolve 会规范化 .. 并解析现有符号链接，再判断目标是否在工作区内。
-        # 这个检查只针对 path 参数，不是对 run_python 的操作系统沙箱。
+        # 这个检查只针对 path 参数，不是沙箱。
         if key == "path":
             target = (workspace / value).resolve()
             if not target.is_relative_to(workspace.resolve()): raise ValueError("Path outside workspace")
